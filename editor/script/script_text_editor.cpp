@@ -747,7 +747,7 @@ void ScriptTextEditor::_update_background_color() {
 		te->set_line_background_color(i, is_folded_code_region ? folded_code_region_color : Color(0, 0, 0, 0));
 	}
 
-	te->clear_underlines();
+	te->clear_effects();
 
 	// Set the warning background.
 	if (warning_line_color.a != 0.0 || warning_underline_color.a != 0.0) {
@@ -765,7 +765,9 @@ void ScriptTextEditor::_update_background_color() {
 
 			int folded_line_header = te->get_folded_line_header(warning_start_line);
 
-			if (warning_underline_color.a != 0.0) {
+			if (warning_underline_color.a != 0.0 && warning.string_code != "UNREACHABLE_CODE") {
+				// Unreachable code is indicated with the faded-out style, so the
+				// underline is redundant.
 				te->add_underline(warning_underline_color, warning_start_line, warning_start_column, warning_end_line, warning_end_column);
 			}
 
@@ -807,6 +809,18 @@ void ScriptTextEditor::_update_background_color() {
 				te->set_line_background_color(folded_line_header, marked_line_color);
 			}
 		}
+	}
+
+	// Handle unreachable code.
+	for (const EditorLanguage::Warning &warning : warnings) {
+		if (warning.string_code != "UNREACHABLE_CODE") {
+			continue;
+		}
+		int warning_start_line = CLAMP(warning.start_line - 1, 0, te->get_line_count() - 1);
+		int warning_start_column = warning.start_column - 1;
+		int warning_end_line = CLAMP(warning.end_line - 1, 0, te->get_line_count() - 1);
+		int warning_end_column = warning.end_column - 1;
+		te->add_fade_section(warning_start_line, warning_start_column, warning_end_line, warning_end_column);
 	}
 }
 
